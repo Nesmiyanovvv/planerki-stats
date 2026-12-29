@@ -26,13 +26,19 @@ function overview(){
  const both=focus.filter(t=>t[7]==='yes'&&t[8]==='yes').length;
  return `<div class="compare"><div><b>Было</b> ${valid?dates(from,to):'Выберите более ранние даты'}</div><div><b>Стало</b> ${dates(startAt,endAt)}</div>
  <label><input id="switch" type="checkbox" ${$('#custom').checked?'checked':''}> Свой период сравнения</label></div>
+ <div class="progressline"><button data-status="">Задач <b>${filteredTasks.length}</b></button>
+ <button data-status="draft">Черновиков <b>${full?filteredTasks.filter(t=>t[6]==='draft').length:'—'}</b></button>
+ <button data-status="checked">Сверено <b>${focus.length}</b></button>
+ <button data-status="robot">На Робота <b>${sum(filtered,16)}</b></button>
+ ${sum(filtered,15)?'<button data-status="read_error">Ошибок чтения <b>'+sum(filtered,15)+'</b></button>':''}</div>
+ ${!full?'<p>Старая выгрузка без реквизитов задач. Обновите отчёт n8n.</p>':!focus.length&&filteredTasks.some(t=>t[6]==='draft')?'<p class="explain">Черновики ждут проверки. Проценты появятся при первой сверке после выхода задач из черновика.</p>':''}
  <section class="overview4">${now.map((m,i)=>`<article>
  <h2>${fields[i]}</h2>
  <div class="current"><strong>${pretty(m.p)}</strong>${delta(old[i],m)}</div>
  <div class="prior">Было <b>${pretty(old[i].p)}</b> · ${frac(old[i])}</div>
  <div class="matches">${m.total?'Совпало '+frac(m):'Нет сравнений'}${m.no?`<button data-status="${cols[i]}">Правки (${num(m.no)}) ${icon('arrow',13)}</button>`:''}</div>
  </article>`).join('')}</section>
- <div class="totals"><span>Встреч <b>${num(filtered.length)}</b></span><span>Задач <b>${num(filteredTasks.length)}</b></span><span>Обе роли совпали <b>${rate(both,focus.length)}</b> ${focus.length?'('+both+' из '+focus.length+')':''}</span><span>На Робота <b>${sum(filtered,16)}</b></span></div>
+ <div class="totals"><span>Встреч <b>${num(filtered.length)}</b></span><span>Обе роли совпали <b>${rate(both,focus.length)}</b> ${focus.length?'('+both+' из '+focus.length+')':''}</span></div>
  <section class="breakdown"><div class="heading"><h2>Точность по типам планёрок</h2><button data-tab="1">Все встречи ${icon('arrow',16)}</button></div>
  <p class="explain">Было → стало · Изменение в процентных пунктах. Точность показывает, как часто поле осталось без изменений при первой сверке после выхода из черновика.</p>
  <div id="summary">${summary()}</div></section>
@@ -47,7 +53,7 @@ function summary(){
  rows.sort((a,b)=>a.sort[order]==null?b.sort[order]==null?0:1:b.sort[order]==null?-1:(desc?-1:1)*(order===0?a.sort[0].localeCompare(b.sort[0],'ru'):a.sort[order]-b.sort[order]));
  csv=[['Тип планёрки','Поле','Было с','Было по','Период с','Период по','Было','Стало','Разница, п. п.','Ранее совпало','Ранее сравнено','Совпало','Сравнено','Изменено'],...rows.flatMap(({id,a,b})=>a.map((m,i)=>[types[id],fields[i],from,to,startAt,endAt,pretty(b[i].p),pretty(m.p),m.total&&b[i].total?decimal(m.p-b[i].p):'—',b[i].yes,b[i].total,m.yes,m.total,m.total?m.no:'—']))];
  return `<table class="matrix"><thead><tr>${head.map((h,i)=>`<th><button data-sort="${i}">${h} ${order===i?desc?'↓':'↑':''}</button></th>`).join('')}</tr></thead><tbody>
- ${rows.map(({id,b,a})=>`<tr><th><button data-type="${id}" class="title">${types[id]}</button></th>${a.map((m,i)=>`<td data-field="${fields[i]}" title="Было — ${frac(b[i])}. Стало — ${frac(m)}"><div><span>${pretty(b[i].p)}</span>→<b>${pretty(m.p)}</b><small>${delta(b[i],m).replace(' п. п.','')}</small></div></td>`).join('')}</tr>`).join('')}
+ ${rows.map(({id,b,a})=>`<tr><th><button data-type="${id}" class="title">${types[id]}</button>${filtered.some(r=>r[2]===id)?' <small>'+a[1].total+' / '+filteredTasks.filter(t=>byType.get(t[0])===id).length+' сверено</small>':''}</th>${a.map((m,i)=>`<td data-field="${fields[i]}" title="Было — ${frac(b[i])}. Стало — ${frac(m)}"><div><span>${pretty(b[i].p)}</span>→<b>${pretty(m.p)}</b><small>${delta(b[i],m).replace(' п. п.','')}</small></div></td>`).join('')}</tr>`).join('')}
  </tbody></table>`
 }
 function graph(){}
